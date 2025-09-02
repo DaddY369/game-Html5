@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة الألغاز العربية</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* خلفية متحركة */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="2" fill="rgba(255,255,255,0.1)"><animate attributeName="opacity" values="0.1;0.3;0.1" dur="4s" repeatCount="indefinite"/></circle><circle cx="80" cy="40" r="1.5" fill="rgba(255,255,255,0.1)"><animate attributeName="opacity" values="0.1;0.3;0.1" dur="6s" repeatCount="indefinite"/></circle><circle cx="40" cy="80" r="2.5" fill="rgba(255,255,255,0.1)"><animate attributeName="opacity" values="0.1;0.3;0.1" dur="5s" repeatCount="indefinite"/></circle></svg>');
+            z-index: -1;
+            animation: float 20s linear infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) translateX(0px); }
+            25% { transform: translateY(-20px) translateX(10px); }
+            50% { transform: translateY(0px) translateX(-10px); }
+            75% { transform: translateY(20px) translateX(5px); }
+            100% { transform: translateY(0px) translateX(0px); }
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 25px;
+            padding: 40px;
+            max-width: 650px;
+            width: 100%;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(15px);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 4s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .header {
+            position: relative;
+            z-index: 1;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 2.8em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            animation: titlePulse 3s ease-in-out infinite;
+        }
+
+        @keyframes titlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .score-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            color: #2d3748;
+            font-weight: 600;
+        }
+
+        .score-info > div {
+            padding: 10px 15px;
+            background: linear-gradient(135deg, #f7fafc, #edf2f7);
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .riddle-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 35px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.3);
+            position: relative;
+            z-index: 1;
+            transform: translateY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .riddle-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .riddle-text {
+            font-size: 1.5em;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+            font-weight: 500;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .answer-input {
+            width: 100%;
+            padding: 18px 25px;
+            font-size: 1.3em;
+            border: 3px solid #e2e8f0;
+            border-radius: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.95);
+            font-weight: 500;
+        }
+
+        .answer-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
+            transform: translateY(-3px);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 25px;
+            position: relative;
+            z-index: 1;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: width 0.6s, height 0.6s;
+            transform: translate(-50%, -50%);
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+        }
+
+        .btn-hint {
+            background: linear-gradient(135deg, #ed8936, #dd6b20);
+            color: white;
+        }
+
+        .btn-skip {
+            background: linear-gradient(135deg, #e53e3e, #c53030);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .feedback {
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            font-size: 1.2em;
+            font-weight: bold;
+            position: relative;
+            z-index: 1;
+            animation: feedbackSlide 0.5s ease-out;
+        }
+
+        @keyframes feedbackSlide {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .feedback.correct {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            box-shadow: 0 5px 20px rgba(72, 187, 120, 0.3);
+        }
+
+        .feedback.incorrect {
+            background: linear-gradient(135deg, #e53e3e, #c53030);
+            color: white;
+            box-shadow: 0 5px 20px rgba(229, 62, 62, 0.3);
+        }
+
+        .feedback.hint {
+            background: linear-gradient(135deg, #4299e1, #3182ce);
+            color: white;
+            box-shadow: 0 5px 20px rgba(66, 153, 225, 0.3);
+        }
+
+        .game-over {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            animation: gameOverFade 1s ease-in;
+        }
+
+        @keyframes gameOverFade {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .final-score {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 18px 35px;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 25px;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            transition: width 0.5s ease;
+            border-radius: 6px;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 40%, rgba(255, 255, 255, 0.3) 50%, transparent 60%);
+            animation: progressShine 2s infinite;
+        }
+
+        @keyframes progressShine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .timer {
+            font-size: 1.1em;
+            color: #e53e3e;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        /* تحسين الاستجابة للهواتف */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 25px;
+                margin: 10px;
+            }
+            
+            .title {
+                font-size: 2.2em;
+            }
+            
+            .buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .btn {
+                width: 100%;
+                padding: 15px;
+            }
+            
+            .score-info {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+        }
+
+        /* أنيميشن عند تحميل الصفحة */
+        @keyframes pageLoad {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .game-container {
+            animation: pageLoad 0.8s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1 class="title">🧩 لعبة الألغاز العربية</h1>
+            <div class="score-info">
+                <div>💎 النقاط: <span id="score">0</span></div>
+                <div>📊 اللغز: <span id="current-riddle">1</span> / <span id="total-riddles">15</span></div>
+            </div>
+            <div class="timer" id="timer" style="display: none;">⏰ الوقت المتبقي: <span id="time-left">30</span>ث</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress"></div>
+            </div>
+        </div>
+
+        <div id="game-screen">
+            <div class="riddle-card">
+                <div class="riddle-text" id="riddle-text"></div>
+            </div>
+
+            <div class="input-section">
+                <input type="text" class="answer-input" id="answer-input" placeholder="اكتب إجابتك هنا..." autocomplete="off">
+            </div>
+
+            <div class="buttons">
+                <button class="btn btn-submit" id="submit-btn">✅ إرسال الإجابة</button>
+                <button class="btn btn-hint" id="hint-btn">💡 تلميحة</button>
+                <button class="btn btn-skip" id="skip-btn">⏭️ تخطي</button>
+            </div>
+
+            <div class="feedback hidden" id="feedback"></div>
+        </div>
+
+        <div id="game-over-screen" class="game-over hidden">
+            <h2>🎉 انتهت اللعبة!</h2>
+            <div class="final-score">نقاطك النهائية: <span id="final-score">0</span></div>
+            <div id="performance-message" style="font-size: 1.3em; margin-bottom: 20px; color: #4a5568;"></div>
+            <div id="stats" style="margin-bottom: 20px; color: #718096;"></div>
+            <button class="restart-btn" id="restart-btn">🔄 ابدأ من جديد</button>
+        </div>
+    </div>
+
+    <script>
+        const riddles = [
+            {
+                question: "أنا موجود في السماء، وفي الأرض، وفي البحر، ولكنني لست في النار. ما أنا؟",
+                answer: "الماء",
+                hint: "أنا ضروري للحياة ويمكن أن أكون في حالات مختلفة"
+            },
+            {
+                question: "له رأس ولا يفكر، وله عيون ولا يرى. ما هو؟",
+                answer: "الدبوس",
+                hint: "يُستخدم لتثبيت الأشياء"
+            },
+            {
+                question: "كلما زاد نقص، وكلما نقص زاد. ما هو؟",
+                answer: "العمر",
+                hint: "مرتبط بمرور الوقت"
+            },
+            {
+                question: "أكلني الناس قبل أن أولد، وأكلوني بعد أن مت. ما أنا؟",
+                answer: "الدجاج",
+                hint: "يأكلونني كفراخ وكبيض أيضاً"
+            },
+            {
+                question: "بيت بلا أبواب ولا شبابيك. ما هو؟",
+                answer: "البيضة",
+                hint: "يحتوي على شيء حي بداخله"
+            },
+            {
+                question: "أرى كل شيء ولكن لا أستطيع أن أتحرك. ما أنا؟",
+                answer: "العين",
+                hint: "أحد الحواس الخمس"
+            },
+            {
+                question: "أذهب ولا أرجع، وآتي ولا أغادر. ما أنا؟",
+                answer: "الوقت",
+                hint: "لا يمكن إيقافي أو إرجاعي"
+            },
+            {
+                question: "كلما أكلت كبرت، وكلما شربت مت. ما أنا؟",
+                answer: "النار",
+                hint: "أحتاج للأوكسجين لأستمر"
+            },
+            {
+                question: "له أسنان ولكنه لا يعض. ما هو؟",
+                answer: "المفتاح",
+                hint: "يُستخدم لفتح الأشياء"
+            },
+            {
+                question: "طائر يطير بلا جناحين، ويبكي بلا عينين. ما هو؟",
+                answer: "السحاب",
+                hint: "أراه في السماء ويجلب المطر"
+            },
+            {
+                question: "أبيض من الثلج، وأسود من الليل، أكتب ولا أقرأ. ما أنا؟",
+                answer: "القلم",
+                hint: "أداة للكتابة يستخدمها الطلاب"
+            },
+            {
+                question: "له جسم بلا روح، وله صوت بلا فم. ما هو؟",
+                answer: "الجرس",
+                hint: "يصدر صوتاً عند الحركة"
+            },
+            {
+                question: "أمشي بلا قدمين، وأبكي بلا عينين. ما أنا؟",
+                answer: "المطر",
+                hint: "أنزل من السماء"
+            },
+            {
+                question: "كلما قطعته زاد. ما هو؟",
+                answer: "الطريق",
+                hint: "يصل بين الأماكن"
+            },
+            {
+                question: "أول من يدخل المنزل، وآخر من يخرج منه. ما هو؟",
+                answer: "الباب",
+                hint: "ممر للدخول والخروج"
+            }
+        ];
+
+        let currentRiddleIndex = 0;
+        let score = 0;
+        let hintsUsed = 0;
+        let correctAnswers = 0;
+        let timeLeft = 0;
+        let timerInterval;
+        let timerEnabled = false;
+
+        const riddleText = document.getElementById('riddle-text');
+        const answerInput = document.getElementById('answer-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const feedback = document.getElementById('feedback');
+        const scoreElement = document.getElementById('score');
+        const currentRiddleElement = document.getElementById('current-riddle');
+        const totalRiddlesElement = document.getElementById('total-riddles');
+        const progressElement = document.getElementById('progress');
+        const gameScreen = document.getElementById('game-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreElement = document.getElementById('final-score');
+        const performanceMessage = document.getElementById('performance-message');
+        const statsElement = document.getElementById('stats');
+        const restartBtn = document.getElementById('restart-btn');
+        const timerElement = document.getElementById('timer');
+        const timeLeftElement = document.getElementById('time-left');
+
+        function initializeGame() {
+            currentRiddleIndex = 0;
+            score = 0;
+            hintsUsed = 0;
+            correctAnswers = 0;
+            shuffleRiddles();
+            totalRiddlesElement.textContent = riddles.length;
+            showCurrentRiddle();
+            updateUI();
+            gameScreen.classList.remove('hidden');
+            gameOverScreen.classList.add('hidden');
+        }
+
+        function shuffleRiddles() {
+            for (let i = riddles.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [riddles[i], riddles[j]] = [riddles[j], riddles[i]];
+            }
+        }
+
+        function showCurrentRiddle() {
+            const riddle = riddles[currentRiddleIndex];
+            riddleText.textContent = riddle.question;
+            answerInput.value = '';
+            answerInput.focus();
+            feedback.classList.add('hidden');
+            
+            // تفعيل المؤقت للأسئلة الصعبة (بعد السؤال الخامس)
+            if (currentRiddleIndex >= 5 && timerEnabled) {
+                startTimer(30);
+            }
+        }
+
+        function startTimer(seconds) {
+            timeLeft = seconds;
+            timerElement.style.display = 'block';
+            timeLeftElement.textContent = timeLeft;
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timeLeftElement.textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    showFeedback('⏰ انتهى الوقت! الإجابة الصحيحة هي: ' + riddles[currentRiddleIndex].answer, 'incorrect');
+                    setTimeout(nextRiddle, 3000);
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerElement.style.display = 'none';
+            }
+        }
+
+        function updateUI() {
+            scoreElement.textContent = score;
+            currentRiddleElement.textContent = currentRiddleIndex + 1;
+            const progressPercent = ((currentRiddleIndex + 1) / riddles.length) * 100;
+            progressElement.style.width = progressPercent + '%';
+        }
+
+        function showFeedback(message, type) {
+            feedback.textContent = message;
+            feedback.className = `feedback ${type}`;
+            feedback.classList.remove('hidden');
+            
+            // إضافة اهتزاز للتغذية الراجعة
+            if (type === 'incorrect') {
+                answerInput.style.animation = 'shake 0.5s';
+                setTimeout(() => {
+                    answerInput.style.animation = '';
+                }, 500);
+            }
+        }
+
+        function checkAnswer() {
+            const userAnswer = answerInput.value.trim();
+            const correctAnswer = riddles[currentRiddleIndex].answer;
+
+            if (userAnswer === '') {
+                showFeedback('من فضلك اكتب إجابة!', 'incorrect');
+                return;
+            }
+
+            stopTimer();
+
+            // تحسين مطابقة الإجابات
+            const normalizedUser = userAnswer.toLowerCase().replace(/[ال]/g, '');
+            const normalizedCorrect = correctAnswer.toLowerCase().replace(/[ال]/g, '');
+
+            if (normalizedUser === normalizedCorrect || userAnswer.toLowerCase() === correctAnswer.toLowerCase()) {
+                score += 10;
+                correctAnswers++;
+                
+                // نقاط إضافية للسرعة
+                if (timerEnabled && timeLeft > 20) {
+                    score += 5;
+                    showFeedback(`🎉 إجابة صحيحة وسريعة! (+15 نقطة) الإجابة هي: ${correctAnswer}`, 'correct');
+                } else {
+                    showFeedback(`🎉 إجابة صحيحة! الإجابة هي: ${correctAnswer}`, 'correct');
+                }
+                
+                setTimeout(nextRiddle, 2000);
+            } else {
+                showFeedback(`❌ إجابة خاطئة. الإجابة الصحيحة هي: ${correctAnswer}`, 'incorrect');
+                setTimeout(nextRiddle, 3000);
+            }
+        }
+
+        function showHint() {
+            const hint = riddles[currentRiddleIndex].hint;
+            showFeedback(`💡 تلميحة: ${hint}`, 'hint');
+            hintsUsed++;
+            if (score >= 3) score -= 3;
+            updateUI();
+        }
+
+        function skipRiddle() {
+            const correctAnswer = riddles[currentRiddleIndex].answer;
+            stopTimer();
+            showFeedback(`⏭️ تم التخطي. الإجابة كانت: ${correctAnswer}`, 'incorrect');
+            setTimeout(nextRiddle, 2000);
+        }
+
+        function nextRiddle() {
+            currentRiddleIndex++;
+            updateUI();
+
+            if (currentRiddleIndex >= riddles.length) {
+                endGame();
+            } else {
+                showCurrentRiddle();
+            }
+        }
+
+        function endGame() {
+            stopTimer();
+            gameScreen.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+            finalScoreElement.textContent = score;
+
+            let message = '';
+            const percentage = (correctAnswers / riddles.length) * 100;
+            
+            if (percentage >= 90) {
+                message = '🏆 عبقري! أنت أسطورة الألغاز!';
+            } else if (percentage >= 80) {
+                message = '🥇 ممتاز جداً! أنت محترف في الألغاز!';
+            } else if (percentage >= 70) {
+                message = '🥈 رائع! أداء جيد جداً!';
+            } else if (percentage >= 60) {
+                message = '🥉 جيد! يمكنك تحسين أدائك أكثر!';
+            } else if (percentage >= 40) {
+                message = '📚 لا بأس! المزيد من التمرين سيحسن أداءك!';
+            } else {
+                message = '💪 لا تيأس! جرب مرة أخرى وستحسن أداءك!';
+            }
+
+            performanceMessage.textContent = message;
+            
+            statsElement.innerHTML = `
+                <div style="font-size: 1.1em;">
+                    ✅ إجابات صحيحة: ${correctAnswers}/${riddles.length}<br>
+                    💡 تلميحات مستخدمة: ${hintsUsed}<br>
+                    📊 معدل النجاح: ${percentage.toFixed(1)}%
+                </div>
+            `;
+        }
+
+        // تأثير اهتزاز للإجابات الخاطئة
+        const shakeStyle = document.createElement('style');
+        shakeStyle.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+                20%, 40%, 60%, 80% { transform: translateX(5px); }
+            }
+        `;
+        document.head.appendChild(shakeStyle);
+
+        // Event Listeners
+        submitBtn.addEventListener('click', checkAnswer);
+        hintBtn.addEventListener('click', showHint);
+        skipBtn.addEventListener('click', skipRiddle);
+        restartBtn.addEventListener('click', initializeGame);
+
+        answerInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        // تشغيل أصوات (اختيارية)
+        function playSound(type) {
+            // يمكن إضافة أصوات هنا لاحقاً
+        }
+
+        // بدء اللعبة
+        initializeGame();
+    </script>
+</body>
+</html>
